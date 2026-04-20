@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>주기율표 냠냠 지렁이 (타이머)</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --primary: #1e3a8a;
+            --accent: #059669;
+            --danger: #dc2626;
+            --level2: #7c3aed;
+            --target-bg: #e0f2fe;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--primary);
+            touch-action: manipulation;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin: 10px 0;
+            text-align: center;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-sizing: border-box;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1; /* 간격을 균등하게 배분 */
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            color: var(--primary);
+        }
+
+        #target-box {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--target-bg);
+            color: #0369a1;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-align: center;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+            border: 2px dashed #38bdf8;
+            animation: fadeIn 0.5s;
+        }
+
+        #level { color: var(--accent); }
+        .level-2-text { color: var(--level2) !important; animation: pulse 1s infinite; }
+        .danger-text { color: var(--danger) !important; animation: pulse 0.5s infinite; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #message-box {
+            height: 30px;
+            color: var(--primary);
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .canvas-container {
+            position: relative;
+            background-color: #fff;
+            border: 4px solid var(--primary);
+            border-radius: 5px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .border-level2 { border-color: var(--level2) !important; }
+
+        canvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            background-color: #fafbfc;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(3, 60px);
+            grid-template-rows: repeat(2, 60px);
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn {
+            background-color: #94a3b8;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.5rem;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+        
+        .btn:active { background-color: #64748b; }
+        .btn-up { grid-column: 2; grid-row: 1; }
+        .btn-left { grid-column: 1; grid-row: 2; }
+        .btn-down { grid-column: 2; grid-row: 2; }
+        .btn-right { grid-column: 3; grid-row: 2; }
+
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        .overlay h2 { margin-top: 0; color: var(--primary); }
+        .rules { font-size: 0.9rem; text-align: left; background: #f1f5f9; padding: 15px; border-radius: 5px; margin-bottom: 20px; line-height: 1.5;}
+        .start-btn {
+            background-color: var(--accent); color: white;
+            border: none; padding: 12px 25px; font-size: 1.2rem;
+            border-radius: 5px; cursor: pointer; font-weight: bold;
+            transition: 0.2s;
+        }
+        .start-btn:hover { background-color: #047857; }
+    </style>
+</head>
+<body>
+
+    <h1>🧪 주기율표 냠냠 지렁이</h1>
+    
+    <div id="target-box">🎯 목표: 게임을 시작하세요!</div>
+
+    <div class="stats">
+        <div class="stat-item">단계 <span class="stat-value" id="level">1</span></div>
+        <div class="stat-item">점수 <span class="stat-value" id="score">0</span></div>
+        <div class="stat-item">꼬리 <span class="stat-value" id="length">3</span></div>
+        <!-- 시간 표시 추가 -->
+        <div class="stat-item">시간 <span class="stat-value" id="time">60</span></div>
+    </div>
+
+    <div id="message-box">원자번호 1번부터 순서대로 먹으세요!</div>
+
+    <div class="canvas-container" id="game-board">
+        <canvas id="gameCanvas" width="500" height="500"></canvas>
+        
+        <div id="startScreen" class="overlay">
+            <h2>화학 지렁이 게임</h2>
+            <div class="rules">
+                <strong>[게임 규칙]</strong><br>
+                ✔️ 원자번호 <strong>1번(수소)부터 20번(칼슘)</strong>까지 순서대로 찾으세요.<br>
+                ✔️ 상단에 표시된 <strong>'목표 원소의 이름'</strong>에 맞는 <strong>'기호'</strong>를 먹으세요.<br>
+                ⏳ <strong>제한시간 60초!</strong> 시간이 다 되기 전에 클리어해야 합니다.<br>
+                ✔️ 정답을 먹으면 <strong>+10점</strong>(꼬리 길어짐).<br>
+                ✔️ 다른 원소를 먹으면 <strong>-10점</strong>(꼬리 짧아짐).<br>
+                🔥 <strong>11번(나트륨)</strong>에 도달하면 <strong>2단계(스피드업)</strong>!
+            </div>
+            <button class="start-btn" onclick="startGame()">게임 시작</button>
+        </div>
+        
+        <div id="gameOverScreen" class="overlay" style="display: none;">
+            <h2 id="resultTitle" style="color: var(--danger);">게임 오버!</h2>
+            <p style="font-size: 1.2rem; font-weight: bold;">최종 점수: <span id="finalScore" style="color: var(--accent);"></span>점</p>
+            <p id="failReason" style="margin-bottom: 20px; line-height: 1.4;"></p>
+            <button class="start-btn" onclick="startGame()">다시 도전하기</button>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-up" onmousedown="changeDirection('UP')" ontouchstart="changeDirection('UP')">▲</button>
+        <button class="btn btn-left" onmousedown="changeDirection('LEFT')" ontouchstart="changeDirection('LEFT')">◀</button>
+        <button class="btn btn-down" onmousedown="changeDirection('DOWN')" ontouchstart="changeDirection('DOWN')">▼</button>
+        <button class="btn btn-right" onmousedown="changeDirection('RIGHT')" ontouchstart="changeDirection('RIGHT')">▶</button>
+    </div>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    
+    const gridSize = 20; 
+    const tileCount = canvas.width / gridSize; // 25칸 x 25칸
+    
+    let snake, dx, dy, score, numbersOnBoard, gameLoopId, isPlaying, level, speed;
+    let currentElementIndex; 
+    let timeLeft; // 남은 시간 변수
+    let timerId;  // 타이머 인터벌 ID
+
+    // 원자번호 1번 ~ 20번 데이터
+    const elements = [
+        { num: 1, sym: 'H', name: '수소' }, { num: 2, sym: 'He', name: '헬륨' },
+        { num: 3, sym: 'Li', name: '리튬' }, { num: 4, sym: 'Be', name: '베릴륨' },
+        { num: 5, sym: 'B', name: '붕소' }, { num: 6, sym: 'C', name: '탄소' },
+        { num: 7, sym: 'N', name: '질소' }, { num: 8, sym: 'O', name: '산소' },
+        { num: 9, sym: 'F', name: '플루오린' }, { num: 10, sym: 'Ne', name: '네온' },
+        { num: 11, sym: 'Na', name: '나트륨' }, { num: 12, sym: 'Mg', name: '마그네슘' },
+        { num: 13, sym: 'Al', name: '알루미늄' }, { num: 14, sym: 'Si', name: '규소' },
+        { num: 15, sym: 'P', name: '인' }, { num: 16, sym: 'S', name: '황' },
+        { num: 17, sym: 'Cl', name: '염소' }, { num: 18, sym: 'Ar', name: '아르곤' },
+        { num: 19, sym: 'K', name: '칼륨' }, { num: 20, sym: 'Ca', name: '칼슘' }
+    ];
+
+    function initGame() {
+        snake = [
+            { x: 12, y: 12 },
+            { x: 12, y: 13 },
+            { x: 12, y: 14 }
+        ];
+        dx = 0; dy = -1;
+        score = 0; level = 1; speed = 160;
+        currentElementIndex = 0; 
+        numbersOnBoard = [];
+        isPlaying = true;
+        timeLeft = 60; // 60초로 초기화
+        
+        document.getElementById('level').className = 'stat-value';
+        document.getElementById('level').style.color = 'var(--accent)';
+        document.getElementById('game-board').classList.remove('border-level2');
+        
+        const timeEl = document.getElementById('time');
+        timeEl.innerText = timeLeft;
+        timeEl.className = 'stat-value'; // 타이머 색상 리셋
+        
+        updateTargetDisplay();
+        updateStats();
+        showMessage("올바른 원소 기호를 찾아 먹으세요!", "blue");
+        
+        spawnElements(); 
+    }
+
+    function startGame() {
+        document.getElementById('startScreen').style.display = 'none';
+        document.getElementById('gameOverScreen').style.display = 'none';
+        clearTimeout(gameLoopId);
+        clearInterval(timerId); // 기존 타이머 클리어
+        initGame();
+        
+        // 1초마다 실행되는 타이머 시작
+        timerId = setInterval(() => {
+            if (!isPlaying) return;
+            
+            timeLeft--;
+            const timeEl = document.getElementById('time');
+            timeEl.innerText = timeLeft;
+            
+            // 10초 이하일 때 텍스트 빨간색 + 깜빡임 효과
+            if (timeLeft <= 10) {
+                timeEl.classList.add('danger-text');
+            }
+            
+            // 0초가 되면 게임 오버
+            if (timeLeft <= 0) {
+                gameOver(`시간 초과!\n60초 안에 모든 원소를 찾지 못했습니다.\n(마지막 목표: ${elements[currentElementIndex].name})`);
+            }
+        }, 1000);
+
+        gameLoop();
+    }
+
+    function gameOver(reason, isClear = false) {
+        isPlaying = false;
+        clearTimeout(gameLoopId);
+        clearInterval(timerId); // 게임 종료 시 타이머 멈춤
+        document.getElementById('gameOverScreen').style.display = 'flex';
+        
+        const titleEl = document.getElementById('resultTitle');
+        if (isClear) {
+            titleEl.innerText = "🎉 게임 클리어! 🎉";
+            titleEl.style.color = "var(--accent)";
+        } else {
+            titleEl.innerText = "게임 오버!";
+            titleEl.style.color = "var(--danger)";
+        }
+        
+        document.getElementById('finalScore').innerText = score;
+        document.getElementById('failReason').innerHTML = reason.replace('\n', '<br>');
+    }
+
+    function updateTargetDisplay() {
+        const targetBox = document.getElementById('target-box');
+        if (currentElementIndex < elements.length) {
+            const target = elements[currentElementIndex];
+            targetBox.innerText = `🎯 다음 목표: ${target.num}번 ${target.name}`;
+            
+            targetBox.style.animation = 'none';
+            targetBox.offsetHeight; 
+            targetBox.style.animation = 'fadeIn 0.5s';
+        } else {
+            targetBox.innerText = `🎯 모든 원소를 찾았습니다!`;
+        }
+    }
+
+    function spawnElements() {
+        numbersOnBoard = []; 
+        const targetElement = elements[currentElementIndex];
+
+        let wrongPool = elements.filter(el => el.num !== targetElement.num);
+        wrongPool.sort(() => Math.random() - 0.5);
+
+        let chosenElements = [targetElement, wrongPool[0], wrongPool[1], wrongPool[2]];
+        chosenElements.sort(() => Math.random() - 0.5);
+
+        for (let i = 0; i < 4; i++) {
+            let newX, newY, isOnSnakeOrOther;
+            do {
+                isOnSnakeOrOther = false;
+                newX = Math.floor(Math.random() * tileCount);
+                newY = Math.floor(Math.random() * tileCount);
+                
+                for(let part of snake) {
+                    if(part.x === newX && part.y === newY) isOnSnakeOrOther = true;
+                }
+                for(let item of numbersOnBoard) {
+                    if(item.x === newX && item.y === newY) isOnSnakeOrOther = true;
+                }
+            } while (isOnSnakeOrOther);
+
+            numbersOnBoard.push({
+                x: newX,
+                y: newY,
+                element: chosenElements[i],
+                isTarget: chosenElements[i].num === targetElement.num
+            });
+        }
+    }
+
+    function updateStats() {
+        document.getElementById('score').innerText = score;
+        document.getElementById('length').innerText = snake.length;
+        document.getElementById('level').innerText = level;
+    }
+
+    function showMessage(msg, color) {
+        const box = document.getElementById('message-box');
+        box.innerText = msg;
+        box.style.color = color;
+    }
+
+    function gameLoop() {
+        if (!isPlaying) return;
+
+        const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+        if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+            return gameOver("벽에 부딪혔습니다!");
+        }
+
+        for (let i = 0; i < snake.length; i++) {
+            if (head.x === snake[i].x && head.y === snake[i].y) {
+                return gameOver("자기 몸을 물었습니다!");
+            }
+        }
+
+        snake.unshift(head);
+
+        let ateItemIndex = -1;
+        for (let i = 0; i < numbersOnBoard.length; i++) {
+            if (head.x === numbersOnBoard[i].x && head.y === numbersOnBoard[i].y) {
+                ateItemIndex = i;
+                break;
+            }
+        }
+
+        if (ateItemIndex !== -1) {
+            const eaten = numbersOnBoard[ateItemIndex];
+
+            if (eaten.isTarget) {
+                score += 10;
+                showMessage(`정답! ${eaten.element.name}의 기호는 ${eaten.element.sym}!`, "#059669");
+                
+                currentElementIndex++; 
+                
+                if (currentElementIndex >= elements.length) {
+                    // 남은 시간을 보너스 점수로 환산할 수도 있습니다 (옵션)
+                    score += (timeLeft * 2);
+                    return gameOver(`축하합니다!\n주기율표 20번까지 모두 정복했습니다!\n(남은 시간 보너스 점수가 추가되었습니다)`, true);
+                }
+
+                if (currentElementIndex === 10 && level === 1) {
+                    level = 2;
+                    speed = 90; 
+                    showMessage("🎉 나트륨(Na) 도달! 스피드업!", "var(--level2)");
+                    document.getElementById('level').classList.add('level-2-text');
+                    document.getElementById('game-board').classList.add('border-level2');
+                }
+                
+                updateTargetDisplay();
+
+            } else {
+                score -= 10;
+                showMessage(`앗! ${eaten.element.sym}은(는) ${eaten.element.name}입니다!`, "#dc2626");
+                
+                snake.pop(); 
+                snake.pop();
+
+                if (snake.length === 0) {
+                    const targetEl = elements[currentElementIndex];
+                    return gameOver(`꼬리가 모두 사라졌습니다!\n(찾아야 할 ${targetEl.name}의 기호는 ${targetEl.sym} 였습니다)`);
+                }
+            }
+            
+            spawnElements();
+            updateStats();
+        } else {
+            snake.pop();
+        }
+
+        drawGame();
+        gameLoopId = setTimeout(gameLoop, speed);
+    }
+
+    function drawGame() {
+        ctx.fillStyle = "#fafbfc";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = "#e2e8f0";
+        for(let i=0; i<=tileCount; i++) {
+            ctx.beginPath();
+            ctx.moveTo(i * gridSize, 0); ctx.lineTo(i * gridSize, canvas.height);
+            ctx.moveTo(0, i * gridSize); ctx.lineTo(canvas.width, i * gridSize);
+            ctx.stroke();
+        }
+
+        numbersOnBoard.forEach(item => {
+            ctx.fillStyle = "#fef08a"; 
+            ctx.beginPath();
+            ctx.arc(item.x * gridSize + gridSize/2, item.y * gridSize + gridSize/2, gridSize/2 - 2, 0, Math.PI*2);
+            ctx.fill();
+            
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 13px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(item.element.sym, item.x * gridSize + gridSize/2, item.y * gridSize + gridSize/2);
+        });
+
+        snake.forEach((part, index) => {
+            if (level === 1) {
+                ctx.fillStyle = index === 0 ? "#1d4ed8" : "#3b82f6"; 
+            } else {
+                ctx.fillStyle = index === 0 ? "#6d28d9" : "#8b5cf6"; 
+            }
+            
+            ctx.fillRect(part.x * gridSize + 1, part.y * gridSize + 1, gridSize - 2, gridSize - 2);
+            
+            if (index === 0) {
+                ctx.fillStyle = "white";
+                ctx.beginPath();
+                ctx.arc(part.x * gridSize + 6, part.y * gridSize + 6, 2, 0, Math.PI*2);
+                ctx.arc(part.x * gridSize + 14, part.y * gridSize + 6, 2, 0, Math.PI*2);
+                ctx.fill();
+            }
+        });
+    }
+
+    document.addEventListener("keydown", (e) => {
+        if(e.key === "ArrowUp") changeDirection('UP');
+        if(e.key === "ArrowDown") changeDirection('DOWN');
+        if(e.key === "ArrowLeft") changeDirection('LEFT');
+        if(e.key === "ArrowRight") changeDirection('RIGHT');
+    });
+
+    function changeDirection(newDir) {
+        if (!isPlaying) return;
+        if(event && event.type !== 'keydown') event.preventDefault(); 
+
+        if (newDir === 'UP' && dy !== 1) { dx = 0; dy = -1; }
+        if (newDir === 'DOWN' && dy !== -1) { dx = 0; dy = 1; }
+        if (newDir === 'LEFT' && dx !== 1) { dx = -1; dy = 0; }
+        if (newDir === 'RIGHT' && dx !== -1) { dx = 1; dy = 0; }
+    }
+</script>
+
+</body>
+</html>
